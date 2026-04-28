@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AfiliaTok — Vídeos que vendem</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============ RESET & ROOT ============ */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0D0D0D;
+    --card: #1A1A1A;
+    --card2: #222222;
+    --white: #FFFFFF;
+    --neon: #00FFB2;
+    --neon-dim: rgba(0,255,178,0.13);
+    --neon-glow: 0 0 20px rgba(0,255,178,0.6), 0 0 40px rgba(0,255,178,0.2);
+    --gray: #888888;
+    --gray2: #444444;
+    --radius: 14px;
+    --radius-lg: 18px;
+    --trans: 0.22s ease;
+  }
+  html { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ SCROLLBAR ============ */
+  ::-webkit-scrollbar { width: 0; }
+
+  /* ============ BOTTOM NAV ============ */
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 200;
+    background: rgba(10, 10, 10, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid #1e1e1e;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0 18px;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--gray);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    transition: color var(--trans);
+    padding: 0 12px;
+    letter-spacing: 0.2px;
+  }
+  .nav-btn.active { color: var(--neon); }
+  .nav-btn:hover { color: rgba(0,255,178,0.7); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* ============ SCREENS ============ */
+  .screen { display: none; min-height: 100vh; padding-bottom: 74px; }
+  .screen.active { display: block; }
+
+  /* ============================================================
+     TELA 1: FEED
+  ============================================================ */
+  #feed { position: relative; background: #000; }
+
+  /* Search bar */
+  .search-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 14px 16px 20px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0) 100%);
+  }
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .search-logo {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--neon);
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+    text-shadow: 0 0 12px rgba(0,255,178,0.5);
+  }
+  .search-input {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 30px;
+    padding: 9px 18px;
+    color: var(--white);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color var(--trans), box-shadow var(--trans);
+  }
+  .search-input::placeholder { color: rgba(255,255,255,0.35); }
+  .search-input:focus {
+    border-color: rgba(0,255,178,0.5);
+    box-shadow: 0 0 0 3px rgba(0,255,178,0.1);
+  }
+
+  /* Video area */
+  .video-container {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+  }
+  .video-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .video-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #0a1628 0%, #18082e 40%, #082e1a 80%, #0a1a28 100%);
+  }
+  .video-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 50%, rgba(0,255,178,0.04) 0%, transparent 60%),
+                radial-gradient(circle at 70% 30%, rgba(0,160,255,0.04) 0%, transparent 50%);
+  }
+  /* Animated scan lines */
+  .video-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+  }
+  .play-icon {
+    width: 68px;
+    height: 68px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    transition: all var(--trans);
+    cursor: pointer;
+  }
+  .play-icon:hover {
+    background: rgba(0,255,178,0.12);
+    border-color: rgba(0,255,178,0.4);
+    box-shadow: 0 0 20px rgba(0,255,178,0.2);
+    transform: scale(1.06);
+  }
+  .video-label { z-index: 2; font-size: 13px; color: rgba(255,255,255,0.4); font-weight: 400; }
+
+  /* Right action buttons */
+  .video-actions {
+    position: absolute;
+    right: 14px;
+    bottom: 238px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    z-index: 20;
+    align-items: center;
+  }
+  .action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform var(--trans);
+  }
+  .action-btn:hover { transform: scale(1.1); }
+  .action-btn:active { transform: scale(0.95); }
+  .action-circle {
+    width: 46px;
+    height: 46px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: all var(--trans);
+  }
+  .action-circle:hover { background: rgba(255,255,255,0.14); }
+  .action-circle.liked {
+    background: rgba(255,70,70,0.18);
+    border-color: rgba(255,70,70,0.4);
+  }
+  .action-circle.saved-active {
+    background: var(--neon-dim);
+    border-color: rgba(0,255,178,0.45);
+    box-shadow: 0 0 12px rgba(0,255,178,0.2);
+  }
+  .action-count {
+    font-size: 11px;
+    color: rgba(255,255,255,0.75);
+    font-weight: 600;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+
+  /* Bottom overlay gradient */
+  .video-bottom-gradient {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 65%;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 50%, transparent 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Video info bottom left */
+  .video-info {
+    position: absolute;
+    bottom: 238px;
+    left: 14px;
+    right: 72px;
+    z-index: 20;
+  }
+  .creator-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .creator-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon), #00b8ff);
+    border: 2px solid var(--neon);
+    flex-shrink: 0;
+    box-shadow: 0 0 10px rgba(0,255,178,0.3);
+  }
+  .creator-name { font-size: 14px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+  .follow-btn {
+    font-size: 11px;
+    color: var(--neon);
+    border: 1.5px solid var(--neon);
+    border-radius: 20px;
+    padding: 3px 12px;
+    cursor: pointer;
+    background: none;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    transition: all var(--trans);
+    letter-spacing: 0.2px;
+  }
+  .follow-btn:hover {
+    background: var(--neon-dim);
+    box-shadow: 0 0 10px rgba(0,255,178,0.3);
+  }
+  .video-desc {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.5;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    margin-bottom: 5px;
+  }
+  .video-tags { color: var(--neon); font-size: 12px; font-weight: 500; }
+
+  /* Product card (feed) */
+  .product-card {
+    position: absolute;
+    bottom: 74px;
+    left: 0; right: 0;
+    z-index: 20;
+    padding: 0 12px;
+  }
+  .card-inner {
+    background: rgba(18,18,18,0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    animation: slideUp 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .product-name {
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1;
+    line-height: 1.35;
+  }
+  .badge-hot {
+    background: linear-gradient(90deg, #ff6b35, #ff3b8e);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+    flex-shrink: 0;
+  }
+  .stars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 7px;
+  }
+  .star { color: var(--neon); font-size: 13px; }
+  .star-count { font-size: 11px; color: var(--gray); margin-left: 3px; }
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 9px;
+  }
+  .clicks-badge {
+    font-size: 12px;
+    color: var(--neon);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 13px;
+    flex-wrap: wrap;
+  }
+  .price-main {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--neon);
+    text-shadow: 0 0 16px rgba(0,255,178,0.35);
+    letter-spacing: -0.5px;
+  }
+  .price-old { font-size: 14px; color: var(--gray); text-decoration: line-through; }
+  .discount {
+    background: rgba(0,255,178,0.1);
+    color: var(--neon);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(0,255,178,0.25);
+    letter-spacing: 0.2px;
+  }
+
+  /* Buy button */
+  .buy-btn {
+    width: 100%;
+    background: var(--neon);
+    color: #000;
+    border: none;
+    border-radius: 11px;
+    padding: 13px;
+    font-size: 13px;
+    font-weight: 800;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    letter-spacing: 0.6px;
+    transition: all var(--trans);
+    position: relative;
+    overflow: hidden;
+  }
+  .buy-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background var(--trans);
+  }
+  .buy-btn:hover {
+    box-shadow: var(--neon-glow);
+    transform: translateY(-2px);
+  }
+  .buy-btn:hover::before { background: rgba(255,255,255,0.1); }
+  .buy-btn:active { transform: scale(0.98); box-shadow: none; }
+
+  /* ============================================================
+     TELA 2: PERFIL
+  ============================================================ */
+  #profile { padding-top: 0; }
+
+  .profile-cover {
+    height: 130px;
+    background: linear-gradient(135deg, #0a1628 0%, #18082e 50%, #082e1a 100%);
+    position: relative;
+  }
+  .profile-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 24px,
+      rgba(0,255,178,0.02) 24px,
+      rgba(0,255,178,0.02) 25px
+    );
+  }
+
+  .profile-body { padding: 0 16px; }
+  .profile-avatar-wrap { margin-top: -44px; margin-bottom: 10px; }
+  .profile-avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon), #00b8ff);
+    border: 3.5px solid var(--bg);
+    box-shadow: 0 0 20px rgba(0,255,178,0.35);
+    position: relative;
+    z-index: 2;
+  }
+  .verified-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 22px;
+    height: 22px;
+    background: var(--neon);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg);
+  }
+  .profile-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.3px; }
+  .profile-handle { font-size: 13px; color: var(--gray); margin-bottom: 8px; }
+  .profile-bio { font-size: 13px; color: rgba(255,255,255,0.75); line-height: 1.55; margin-bottom: 16px; }
+
+  .profile-stats {
+    display: flex;
+    justify-content: space-around;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 10px;
+    margin-bottom: 14px;
+    border: 1px solid #222;
+  }
+  .stat { text-align: center; }
+  .stat-val { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .stat-val.neon { color: var(--neon); text-shadow: 0 0 12px rgba(0,255,178,0.4); }
+  .stat-lbl { font-size: 10px; color: var(--gray); margin-top: 2px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-divider { width: 1px; background: #2a2a2a; align-self: stretch; }
+
+  .post-btn {
+    display: block;
+    width: 100%;
+    background: var(--neon);
+    color: #000;
+    border: none;
+    border-radius: 11px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 800;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all var(--trans);
+    margin-bottom: 16px;
+  }
+  .post-btn:hover { box-shadow: var(--neon-glow); transform: translateY(-1px); }
+  .post-btn:active { transform: scale(0.98); }
+
+  /* Profile tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid #222;
+    margin-bottom: 2px;
+  }
+  .tab {
+    flex: 1;
+    padding: 11px 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all var(--trans);
+    letter-spacing: 0.2px;
+  }
+  .tab.active { color: var(--neon); border-bottom-color: var(--neon); }
+  .tab:hover:not(.active) { color: rgba(255,255,255,0.6); }
+
+  /* Video grid */
+  .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .grid-item {
+    aspect-ratio: 9/16;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .grid-item-bg {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.3s ease;
+  }
+  .grid-item:hover .grid-item-bg { transform: scale(1.04); }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0);
+    transition: background var(--trans);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .grid-item:hover .grid-overlay { background: rgba(0,0,0,0.35); }
+  .grid-play { opacity: 0; transition: opacity 0.2s; }
+  .grid-item:hover .grid-play { opacity: 1; }
+  .grid-stats {
+    position: absolute;
+    bottom: 6px;
+    left: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--neon);
+    text-shadow: 0 0 8px rgba(0,255,178,0.9);
+  }
+  .hidden { display: none !important; }
+
+  /* ============================================================
+     TELA 3: VÍDEO FOCO
+  ============================================================ */
+  #video-focus { background: #000; }
+
+  .vf-top {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13,13,13,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1e1e1e;
+  }
+  .back-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    color: var(--white);
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--trans);
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.14); }
+  .vf-title { font-size: 16px; font-weight: 700; }
+
+  .vf-video {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: linear-gradient(135deg, #0a1628 0%, #18082e 50%, #082e1a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .vf-video::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0,255,178,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .vf-video-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 1;
+  }
+
+  .vf-creator-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid #1e1e1e;
+  }
+  .vf-creator-avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon), #00b8ff);
+    border: 2px solid var(--neon);
+    flex-shrink: 0;
+  }
+  .vf-creator-info { flex: 1; }
+  .vf-creator-name { font-size: 14px; font-weight: 700; }
+  .vf-creator-sub { font-size: 11px; color: var(--gray); }
+
+  .vf-desc {
+    padding: 14px 16px;
+    border-bottom: 1px solid #1e1e1e;
+  }
+  .vf-desc p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  /* Focus product card */
+  .vf-product-card {
+    margin: 14px 14px 20px;
+    background: var(--card);
+    border: 1px solid rgba(0,255,178,0.18);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: 0 0 40px rgba(0,255,178,0.05);
+  }
+  .most-clicked-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0,255,178,0.1);
+    border: 1px solid rgba(0,255,178,0.3);
+    color: var(--neon);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+    letter-spacing: 0.3px;
+  }
+  .vf-product-name { font-size: 16px; font-weight: 800; margin-bottom: 10px; line-height: 1.3; letter-spacing: -0.2px; }
+  .vf-price {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--neon);
+    text-shadow: 0 0 20px rgba(0,255,178,0.4);
+    letter-spacing: -1px;
+    margin-bottom: 4px;
+  }
+  .vf-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .shipping-badge {
+    background: rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .vf-buy-btn {
+    width: 100%;
+    background: var(--neon);
+    color: #000;
+    border: none;
+    border-radius: 13px;
+    padding: 16px;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    letter-spacing: 0.6px;
+    transition: all var(--trans);
+    position: relative;
+    overflow: hidden;
+  }
+  .vf-buy-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background var(--trans);
+  }
+  .vf-buy-btn:hover {
+    box-shadow: var(--neon-glow), 0 8px 32px rgba(0,255,178,0.3);
+    transform: translateY(-2px);
+  }
+  .vf-buy-btn:hover::before { background: rgba(255,255,255,0.1); }
+  .vf-buy-btn:active { transform: scale(0.98); box-shadow: none; }
+
+  /* ============================================================
+     UTILITIES & FEEDBACK
+  ============================================================ */
+
+  /* Click flash */
+  .click-flash {
+    position: fixed;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--neon);
+    color: #000;
+    font-weight: 800;
+    font-size: 16px;
+    padding: 12px 28px;
+    border-radius: 40px;
+    z-index: 9999;
+    animation: flash 0.9s ease forwards;
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+    box-shadow: var(--neon-glow);
+  }
+  @keyframes flash {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+    20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.08); }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30,30,30,0.95);
+    border: 1px solid rgba(0,255,178,0.35);
+    color: var(--white);
+    padding: 10px 22px;
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 9999;
+    animation: toastIn 0.3s ease;
+    white-space: nowrap;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    letter-spacing: 0.2px;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* Responsive tweaks */
+  @media (min-width: 480px) {
+    .video-container { max-width: 480px; margin: 0 auto; }
+    .product-card { max-width: 480px; left: 50%; right: auto; transform: translateX(-50%); width: 100%; }
+    .video-actions { right: calc(50% - 226px); }
+    .video-info { left: calc(50% - 226px); }
+  }
+  @media (max-width: 380px) {
+    .price-main { font-size: 20px; }
+    .vf-price { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     TELA 1: FEED
+============================================================ -->
+<div id="feed" class="screen active">
+  <div class="search-bar">
+    <div class="search-wrap">
+      <span class="search-logo">AfiliaTok</span>
+      <input class="search-input" type="text" placeholder="Buscar produtos, criadores...">
+    </div>
+  </div>
+
+  <div class="video-container">
+    <!-- Video placeholder -->
+    <div class="video-placeholder" id="videoMain">
+      <div class="video-bg"></div>
+      <div class="play-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+      <span class="video-label">Toque para reproduzir</span>
+    </div>
+
+    <!-- Gradient overlay -->
+    <div class="video-bottom-gradient"></div>
+
+    <!-- Creator info bottom left -->
+    <div class="video-info">
+      <div class="creator-row">
+        <div class="creator-avatar"></div>
+        <span class="creator-name">@techgadgetbr</span>
+        <button class="follow-btn">Seguir</button>
+      </div>
+      <div class="video-desc">
+        Testei esse fone por 30 dias e ficou incrivel! Vale muito a pena comprar antes que acabe o estoque
+      </div>
+      <div class="video-tags">#tecnologia #fone #review #afiliado</div>
+    </div>
+
+    <!-- Right action buttons -->
+    <div class="video-actions">
+      <div class="action-btn" onclick="toggleLike()">
+        <div class="action-circle" id="likeCircle">
+          <svg id="likeIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <span class="action-count" id="likeCount">14.2k</span>
+      </div>
+
+      <div class="action-btn" onclick="showToast('Comentarios em breve!')">
+        <div class="action-circle">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <span class="action-count">382</span>
+      </div>
+
+      <div class="action-btn" onclick="showToast('Link copiado!')">
+        <div class="action-circle">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </div>
+        <span class="action-count">Compartilhar</span>
+      </div>
+
+      <div class="action-btn" onclick="toggleSave()">
+        <div class="action-circle" id="saveCircle">
+          <svg id="saveIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <span class="action-count">Salvar</span>
+      </div>
+    </div>
+
+    <!-- Product card -->
+    <div class="product-card">
+      <div class="card-inner">
+        <div class="card-top">
+          <span class="product-name">Fone Bluetooth Pro X — Cancelamento de Ruido</span>
+          <span class="badge-hot">Mais vendido</span>
+        </div>
+        <div class="stars">
+          <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+          <span class="star-count">4.9 (2.1k avaliações)</span>
+        </div>
+        <div class="card-meta">
+          <div class="clicks-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>
+            </svg>
+            <span id="feedClicks">2.3k cliques</span>
+          </div>
+        </div>
+        <div class="price-row">
+          <span class="price-main">R$ 189,90</span>
+          <span class="price-old">R$ 349,00</span>
+          <span class="discount">-46%</span>
+        </div>
+        <button class="buy-btn" onclick="handleBuy('feed')">COMPRAR AGORA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TELA 2: PERFIL
+============================================================ -->
+<div id="profile" class="screen">
+  <div class="profile-cover"></div>
+  <div class="profile-body">
+    <div class="profile-avatar-wrap" style="position:relative;display:inline-block;">
+      <div class="profile-avatar"></div>
+      <div class="verified-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="black"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+    </div>
+    <div class="profile-name">TechGadget BR</div>
+    <div class="profile-handle">@techgadgetbr</div>
+    <div class="profile-bio">
+      Testador de produtos tech — Cupom: <strong style="color:var(--neon)">TECH10</strong><br>
+      Envio todo dia as 18h — Produtos que realmente valem a pena
+    </div>
+    <div class="profile-stats">
+      <div class="stat">
+        <div class="stat-val">47.2k</div>
+        <div class="stat-lbl">Seguidores</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-val">218k</div>
+        <div class="stat-lbl">Curtidas</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-val neon" id="profileClicks">89.4k</div>
+        <div class="stat-lbl">Cliques</div>
+      </div>
+    </div>
+    <button class="post-btn" onclick="showToast('Upload de video em breve!')">+ Postar Video</button>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('videos-tab', this)">Videos</div>
+      <div class="tab" onclick="switchTab('saved-tab', this)">Salvos</div>
+    </div>
+  </div>
+
+  <!-- Videos tab -->
+  <div id="videos-tab" class="video-grid">
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#0a1628,#18082e,#082e1a)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">2.3k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#1a0a28,#2e0f2e,#1a082e)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">1.1k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#082e14,#0f2e1a,#142e10)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">4.7k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#1a1200,#2e1f00,#1a1600)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">890</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#0f0f2e,#1a1a3e,#0f152e)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">3.2k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#2e0a0a,#1a0808,#280a0a)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">612</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#0a2820,#082e1a,#0a2218)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">5.8k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#200a28,#2e0f3e,#18082e)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">1.9k</div>
+    </div>
+    <div class="grid-item" onclick="goToFocus()">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#0a1820,#0f2830,#081820)"></div>
+      <div class="grid-overlay"><div class="grid-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div></div>
+      <div class="grid-stats">733</div>
+    </div>
+  </div>
+
+  <!-- Saved tab -->
+  <div id="saved-tab" class="video-grid hidden">
+    <div class="grid-item">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#0f2e1a,#1a3e2e)"></div>
+      <div class="grid-stats" style="color:var(--gray)">Salvo</div>
+    </div>
+    <div class="grid-item">
+      <div class="grid-item-bg" style="background:linear-gradient(135deg,#1a0f2e,#2e1a4e)"></div>
+      <div class="grid-stats" style="color:var(--gray)">Salvo</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TELA 3: VIDEO FOCO
+============================================================ -->
+<div id="video-focus" class="screen">
+  <div class="vf-top">
+    <button class="back-btn" onclick="goTo('feed')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <span class="vf-title">Video em destaque</span>
+  </div>
+
+  <div class="vf-video">
+    <div class="vf-video-inner">
+      <div class="play-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+      <span class="video-label">Reproduzindo...</span>
+    </div>
+  </div>
+
+  <div class="vf-creator-row">
+    <div class="vf-creator-avatar"></div>
+    <div class="vf-creator-info">
+      <div class="vf-creator-name">TechGadget BR</div>
+      <div class="vf-creator-sub">@techgadgetbr · 47.2k seguidores</div>
+    </div>
+    <button class="follow-btn" style="margin-left:auto">Seguir</button>
+  </div>
+
+  <div class="vf-desc">
+    <p>
+      Testei esse fone por 30 dias em academia, trabalho e viagens longas. O cancelamento de ruido e simplesmente impressionante — nao ouvi nada externo durante 8 horas de voo. Vale cada centavo, estoque acabando!
+    </p>
+    <div class="video-tags">#tecnologia #fone #review #melhorcompra #afiliado</div>
+  </div>
+
+  <div class="vf-product-card">
+    <div class="most-clicked-badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Mais clicado hoje
+    </div>
+    <div class="vf-product-name">Fone Bluetooth Pro X — Cancelamento de Ruido Ativo</div>
+    <div class="stars" style="margin-bottom:8px">
+      <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      <span class="star-count">4.9 · 2.1k avaliações</span>
+    </div>
+    <div class="price-row" style="margin-bottom:6px">
+      <span class="vf-price">R$ 189,90</span>
+      <span class="price-old">R$ 349,00</span>
+      <span class="discount">-46%</span>
+    </div>
+    <div class="vf-meta">
+      <div class="clicks-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>
+        </svg>
+        <span id="vfClicks">2.3k cliques</span>
+      </div>
+      <span class="shipping-badge">Frete gratis</span>
+      <span class="discount">Em estoque</span>
+    </div>
+    <button class="vf-buy-btn" onclick="handleBuy('focus')">COMPRAR AGORA</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     BOTTOM NAVIGATION
+============================================================ -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-feed" onclick="goTo('feed')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    Feed
+  </button>
+  <button class="nav-btn" onclick="showToast('Explorar em breve!')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    Explorar
+  </button>
+  <button class="nav-btn" onclick="showToast('Upload em breve!')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+    </svg>
+    Postar
+  </button>
+  <button class="nav-btn" onclick="showToast('3 novas notificacoes!')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+    Atividade
+  </button>
+  <button class="nav-btn" id="nav-profile" onclick="goTo('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Perfil
+  </button>
+</nav>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+  // ---- STATE ----
+  let clickCount = 2347;
+  let liked      = false;
+  let saved      = false;
+  let likeNum    = 14200;
+  let toastTimer = null;
+
+  // ---- NAVIGATION ----
+  function goTo(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screen).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (screen === 'feed')    document.getElementById('nav-feed').classList.add('active');
+    if (screen === 'profile') document.getElementById('nav-profile').classList.add('active');
+    window.scrollTo(0, 0);
+    updateClicksUI();
+  }
+
+  function goToFocus() { goTo('video-focus'); }
+
+  // ---- CLICK COUNTER ----
+  function updateClicksUI() {
+    const fmt = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+    const els = document.querySelectorAll('#feedClicks, #vfClicks');
+    els.forEach(el => { el.textContent = fmt(clickCount) + ' cliques'; });
+  }
+
+  // ---- BUY ACTION ----
+  function handleBuy(source) {
+    clickCount++;
+    updateClicksUI();
+
+    // Flash animation
+    const flash = document.createElement('div');
+    flash.className = 'click-flash';
+    flash.textContent = '+1 clique registrado!';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 950);
+
+    // Toast after short delay
+    setTimeout(() => showToast('Redirecionando para a loja...'), 420);
+
+    console.log('[AfiliaTok] Compra: Fone Bluetooth Pro X | Origem:', source, '| Total cliques:', clickCount);
+  }
+
+  // ---- LIKE TOGGLE ----
+  function toggleLike() {
+    liked = !liked;
+    const circle = document.getElementById('likeCircle');
+    const icon   = document.getElementById('likeIcon');
+    const count  = document.getElementById('likeCount');
+
+    if (liked) {
+      likeNum++;
+      circle.classList.add('liked');
+      icon.setAttribute('fill', '#ff5050');
+      icon.setAttribute('stroke', '#ff5050');
+      showToast('Curtido!');
+    } else {
+      likeNum--;
+      circle.classList.remove('liked');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'white');
+    }
+    count.textContent = likeNum >= 1000 ? (likeNum / 1000).toFixed(1) + 'k' : String(likeNum);
+  }
+
+  // ---- SAVE TOGGLE ----
+  function toggleSave() {
+    saved = !saved;
+    const circle = document.getElementById('saveCircle');
+    const icon   = document.getElementById('saveIcon');
+
+    if (saved) {
+      circle.classList.add('saved-active');
+      icon.setAttribute('fill', '#00FFB2');
+      icon.setAttribute('stroke', '#00FFB2');
+      showToast('Video salvo!');
+    } else {
+      circle.classList.remove('saved-active');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'white');
+      showToast('Removido dos salvos');
+    }
+  }
+
+  // ---- PROFILE TABS ----
+  function switchTab(tabId, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('videos-tab').classList.toggle('hidden', tabId !== 'videos-tab');
+    document.getElementById('saved-tab').classList.toggle('hidden', tabId !== 'saved-tab');
+  }
+
+  // ---- TOAST ----
+  function showToast(msg) {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    clearTimeout(toastTimer);
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    toastTimer = setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2400);
+  }
+
+  // ---- SIMULATED LIVE CLICK TICKER ----
+  setInterval(() => {
+    if (Math.random() > 0.55) {
+      clickCount++;
+      updateClicksUI();
+    }
+  }, 3800);
+
+  // ---- INIT ----
+  updateClicksUI();
+</script>
+</body>
+</html>
